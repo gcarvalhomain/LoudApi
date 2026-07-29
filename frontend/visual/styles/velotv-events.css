@@ -161,6 +161,33 @@ p {
   display: inline-block;
 }
 
+.brand-user {
+  max-width: 120px;
+  overflow: hidden;
+  color: var(--accent-dark);
+  font-size: 15px;
+  font-weight: 950;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+body.is-authenticated .brand-user {
+  display: inline-block;
+}
+
+.account-signout {
+  display: none;
+}
+
+body.is-authenticated .account-signout {
+  display: inline-flex;
+}
+
+body.is-authenticated .nav-quick-links [data-modal-target] {
+  display: none;
+}
+
 .brand:hover .mark,
 .brand:focus-visible .mark {
   animation: brandMarkIgnite 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -2274,6 +2301,60 @@ p {
   padding: 10px 12px;
   color: var(--white);
   background: rgba(255, 253, 248, 0.08);
+}
+
+.account-feedback {
+  min-height: 18px;
+  color: rgba(255, 253, 248, 0.78);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.account-feedback.is-error {
+  color: #ff8d7d;
+}
+
+.account-switch {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(198, 150, 98, 0.34);
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: var(--bronze);
+  background: rgba(16, 14, 12, 0.38);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.account-switch:hover,
+.account-switch:focus-visible {
+  border-color: rgba(198, 150, 98, 0.72);
+  color: var(--white);
+  background: rgba(198, 150, 98, 0.18);
+}
+
+.account-form button:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
+body.auth-required main {
+  pointer-events: none;
+  user-select: none;
+}
+
+body.auth-required .account-modal:not([hidden]) {
+  z-index: 80;
+}
+
+body.auth-required .modal-close {
+  display: none;
 }
 
 .modal-open {

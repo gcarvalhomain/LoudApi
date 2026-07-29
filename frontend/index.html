@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VELO CS2 Arena</title>
-  <link rel="stylesheet" href="/visual/styles/velotv-events.css?v=branded-content-blocks-1">
+  <link rel="stylesheet" href="/visual/styles/velotv-events.css?v=auth-gate-modal-fix-1">
 </head>
-<body>
+<body data-auth-required>
   <main class="page home-page">
     <div class="home-intro-transition">
       <div class="home-intro-stage">
@@ -29,10 +29,12 @@
       <a class="brand" href="#events">
         <span class="mark">V</span>
         <span class="brand-word">VELO</span>
+        <span class="brand-user" id="brandUser" hidden></span>
       </a>
       <div class="nav-quick-links" aria-label="Account actions">
         <button type="button" data-modal-target="signupModal">Sign up</button>
         <button type="button" data-modal-target="loginModal">Login</button>
+        <button class="account-signout" id="signOutButton" type="button" hidden>Sign out</button>
       </div>
       <details class="menu nav-dropdown">
         <summary class="nav-dropdown-toggle">Explore</summary>
@@ -178,10 +180,12 @@
     <div class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
       <button class="modal-close" type="button" data-modal-close>Close</button>
       <h2 id="loginTitle">Login</h2>
-      <form class="account-form">
+      <form class="account-form" data-account-form="login">
         <label>Email <input type="email" name="email" autocomplete="email" required></label>
         <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <p class="account-feedback" aria-live="polite"></p>
         <button class="button" type="submit">Login</button>
+        <button class="account-switch" type="button" data-modal-target="signupModal">Create account</button>
       </form>
     </div>
   </div>
@@ -190,12 +194,15 @@
     <div class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
       <button class="modal-close" type="button" data-modal-close>Close</button>
       <h2 id="signupTitle">Sign up</h2>
-      <form class="account-form">
+      <form class="account-form" data-account-form="signup">
         <label>Full name <input type="text" name="name" autocomplete="name" required></label>
         <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>Age <input type="number" name="age" min="1" max="120" required></label>
         <label>Password <input type="password" name="password" autocomplete="new-password" required></label>
         <label>Confirm password <input type="password" name="confirm-password" autocomplete="new-password" required></label>
+        <p class="account-feedback" aria-live="polite"></p>
         <button class="button" type="submit">Create account</button>
+        <button class="account-switch" type="button" data-modal-target="loginModal">Already have an account?</button>
       </form>
     </div>
   </div>
@@ -208,6 +215,10 @@
     const scrollPrompt = document.querySelector(".scroll-prompt");
     const modalTriggers = document.querySelectorAll("[data-modal-target]");
     const modals = document.querySelectorAll(".account-modal");
+    const brandUser = document.getElementById("brandUser");
+    const signOutButton = document.getElementById("signOutButton");
+    const authTokenKey = "velo.authToken";
+    const authUserKey = "velo.authUser";
 
     function closeExploreMenu() {
       if (!exploreMenu.open || exploreMenu.classList.contains("is-closing")) {
@@ -250,6 +261,19 @@
       document.body.classList.remove("modal-open");
     }
 
+    function openAuthModal(modalId) {
+      closeExploreMenu();
+      closeModals();
+      const modal = document.getElementById(modalId);
+      modal.classList.remove("is-closing");
+      modal.classList.add("is-opening");
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+      window.requestAnimationFrame(() => {
+        modal.classList.remove("is-opening");
+      });
+    }
+
     exploreToggle.addEventListener("click", (event) => {
       event.preventDefault();
       openExploreMenu();
@@ -263,32 +287,173 @@
 
     modalTriggers.forEach((trigger) => {
       trigger.addEventListener("click", () => {
-        closeExploreMenu();
-        closeModals();
-        const modal = document.getElementById(trigger.dataset.modalTarget);
-        modal.classList.remove("is-closing");
-        modal.classList.add("is-opening");
-        modal.hidden = false;
-        document.body.classList.add("modal-open");
-        window.requestAnimationFrame(() => {
-          modal.classList.remove("is-opening");
-        });
+        openAuthModal(trigger.dataset.modalTarget);
       });
     });
 
     modals.forEach((modal) => {
       modal.addEventListener("click", (event) => {
         if (event.target === modal || event.target.matches("[data-modal-close]")) {
+          if (document.body.classList.contains("auth-required") && !document.body.classList.contains("is-authenticated")) {
+            return;
+          }
+
           closeModals();
         }
       });
     });
 
+    function setAccountFeedback(form, message, isError = false) {
+      const feedback = form.querySelector(".account-feedback");
+      feedback.textContent = message;
+      feedback.classList.toggle("is-error", isError);
+    }
+
+    async function submitAccountRequest(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message || "The request could not be completed.");
+      }
+
+      return data;
+    }
+
+    async function fetchCurrentUser(token) {
+      const response = await fetch("/api/auth/me", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Your session expired. Please log in again.");
+      }
+
+      return response.json();
+    }
+
+    function getFirstName(name) {
+      return String(name || "").trim().split(/\s+/)[0] || "User";
+    }
+
+    function setLoggedInUser(user) {
+      const firstName = getFirstName(user.name);
+      localStorage.setItem(authUserKey, JSON.stringify(user));
+      brandUser.textContent = firstName;
+      brandUser.hidden = false;
+      signOutButton.hidden = false;
+      document.body.classList.add("is-authenticated");
+      document.body.classList.remove("auth-required");
+    }
+
+    function clearLoggedInUser() {
+      localStorage.removeItem(authTokenKey);
+      localStorage.removeItem(authUserKey);
+      brandUser.textContent = "";
+      brandUser.hidden = true;
+      signOutButton.hidden = true;
+      document.body.classList.remove("is-authenticated");
+      document.body.classList.add("auth-required");
+    }
+
+    function signOut() {
+      clearLoggedInUser();
+      window.location.reload();
+    }
+
+    async function completeLogin(token) {
+      localStorage.setItem(authTokenKey, token);
+      const user = await fetchCurrentUser(token);
+      setLoggedInUser(user);
+      closeModals();
+    }
+
+    async function initializeAuthGate() {
+      const token = localStorage.getItem(authTokenKey);
+
+      if (!token) {
+        clearLoggedInUser();
+        openAuthModal("loginModal");
+        return;
+      }
+
+      try {
+        const cachedUser = JSON.parse(localStorage.getItem(authUserKey) || "null");
+        if (cachedUser?.name) {
+          setLoggedInUser(cachedUser);
+        }
+
+        const user = await fetchCurrentUser(token);
+        setLoggedInUser(user);
+      } catch {
+        clearLoggedInUser();
+        openAuthModal("loginModal");
+      }
+    }
+
     document.querySelectorAll(".account-form").forEach((form) => {
-      form.addEventListener("submit", (event) => {
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        const formData = new FormData(form);
+        const formType = form.dataset.accountForm;
+
+        submitButton.disabled = true;
+        setAccountFeedback(form, "Sending...");
+
+        try {
+          if (formType === "signup") {
+            const password = formData.get("password");
+            const confirmPassword = formData.get("confirm-password");
+
+            if (password !== confirmPassword) {
+              throw new Error("Passwords do not match.");
+            }
+
+            await submitAccountRequest("/api/auth/register", {
+              name: formData.get("name"),
+              email: formData.get("email"),
+              age: Number(formData.get("age")),
+              password,
+            });
+
+            const loginResponse = await submitAccountRequest("/api/auth/login", {
+              email: formData.get("email"),
+              password,
+            });
+
+            form.reset();
+            setAccountFeedback(form, "Account created.");
+            await completeLogin(loginResponse.token);
+            return;
+          }
+
+          const loginResponse = await submitAccountRequest("/api/auth/login", {
+            email: formData.get("email"),
+            password: formData.get("password"),
+          });
+
+          form.reset();
+          setAccountFeedback(form, "Logged in.");
+          await completeLogin(loginResponse.token);
+        } catch (error) {
+          setAccountFeedback(form, error.message, true);
+        } finally {
+          submitButton.disabled = false;
+        }
       });
     });
+
+    signOutButton.addEventListener("click", signOut);
 
     window.setTimeout(() => {
       scrollPrompt.hidden = true;
@@ -297,9 +462,15 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         closeExploreMenu();
+        if (document.body.classList.contains("auth-required") && !document.body.classList.contains("is-authenticated")) {
+          return;
+        }
+
         closeModals();
       }
     });
+
+    initializeAuthGate();
   </script>
 </body>
 </html>
