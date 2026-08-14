@@ -14,7 +14,7 @@
   --shadow: 0 22px 54px rgba(47, 35, 25, 0.16);
   --dock-shadow: 0 22px 58px rgba(16, 14, 12, 0.28);
   --hero-image: url("https://4kwallpapers.com/images/wallpapers/counter-strike--9192.png");
-  --teams-hero-image: url("https://www.sheepesports.com/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2F9rqbl8zs%2Fproduction%2F0a3e3410d089cd957ff3caa7ed5943947c1cf46d-1920x1080.webp&w=3840&q=75");
+  --teams-hero-image: url("https://cdn.sanity.io/images/9rqbl8zs/production/0a3e3410d089cd957ff3caa7ed5943947c1cf46d-1920x1080.webp");
   --arena-image: url("https://arena.rtp.pt/wp-content/uploads/2024/08/lanxess_arena_iem_cologne-24-860x507-1.jpg");
   --market-hero-image: url("https://wallpapercave.com/wp/wp14609456.png");
   --trophy-image: url("https://img-cdn.hltv.org/gallerypicture/MROEmoGam231pzqNmdFPEf.jpg?ixlib=java-2.1.0&w=1200&s=39d9344aa85b9be675d668eb74d089b8");
@@ -3048,6 +3048,10 @@ body.auth-required .modal-close {
   max-width: 620px;
   margin-inline: auto;
   text-align: center;
+}
+
+.market-intro-transition + .feature-panel .story:first-child h2 {
+  color: var(--ink);
 }
 
 .market-page footer {
