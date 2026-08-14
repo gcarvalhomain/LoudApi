@@ -6,7 +6,6 @@ $requiredHtml = @(
   'class="brand-user" id="brandUser" hidden',
   'class="account-signout" id="signOutButton" type="button" hidden',
   'data-auth-required',
-  'authTokenKey',
   'authUserKey',
   'signOutButton',
   'initializeAuthGate',
@@ -18,7 +17,9 @@ $requiredHtml = @(
   'document.body.classList.add("auth-required")',
   'document.body.classList.add("is-authenticated")',
   'document.body.classList.remove("auth-required")',
-  'localStorage.setItem(authUserKey'
+  'localStorage.setItem(authUserKey',
+  'credentials: "include"',
+  '/api/auth/logout'
 )
 
 foreach ($pattern in $requiredHtml) {

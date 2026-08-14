@@ -217,7 +217,6 @@
     const modals = document.querySelectorAll(".account-modal");
     const brandUser = document.getElementById("brandUser");
     const signOutButton = document.getElementById("signOutButton");
-    const authTokenKey = "velo.authToken";
     const authUserKey = "velo.authUser";
 
     function closeExploreMenu() {
@@ -312,6 +311,7 @@
     async function submitAccountRequest(url, payload) {
       const response = await fetch(url, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -326,11 +326,9 @@
       return data;
     }
 
-    async function fetchCurrentUser(token) {
+    async function fetchCurrentUser() {
       const response = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -355,7 +353,6 @@
     }
 
     function clearLoggedInUser() {
-      localStorage.removeItem(authTokenKey);
       localStorage.removeItem(authUserKey);
       brandUser.textContent = "";
       brandUser.hidden = true;
@@ -364,34 +361,29 @@
       document.body.classList.add("auth-required");
     }
 
-    function signOut() {
+    async function signOut() {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => null);
       clearLoggedInUser();
       window.location.reload();
     }
 
-    async function completeLogin(token) {
-      localStorage.setItem(authTokenKey, token);
-      const user = await fetchCurrentUser(token);
+    async function completeLogin() {
+      const user = await fetchCurrentUser();
       setLoggedInUser(user);
       closeModals();
     }
 
     async function initializeAuthGate() {
-      const token = localStorage.getItem(authTokenKey);
-
-      if (!token) {
-        clearLoggedInUser();
-        openAuthModal("loginModal");
-        return;
-      }
-
       try {
         const cachedUser = JSON.parse(localStorage.getItem(authUserKey) || "null");
         if (cachedUser?.name) {
           setLoggedInUser(cachedUser);
         }
 
-        const user = await fetchCurrentUser(token);
+        const user = await fetchCurrentUser();
         setLoggedInUser(user);
       } catch {
         clearLoggedInUser();
@@ -426,25 +418,25 @@
               password,
             });
 
-            const loginResponse = await submitAccountRequest("/api/auth/login", {
+            await submitAccountRequest("/api/auth/login", {
               email: formData.get("email"),
               password,
             });
 
             form.reset();
             setAccountFeedback(form, "Account created.");
-            await completeLogin(loginResponse.token);
+            await completeLogin();
             return;
           }
 
-          const loginResponse = await submitAccountRequest("/api/auth/login", {
+          await submitAccountRequest("/api/auth/login", {
             email: formData.get("email"),
             password: formData.get("password"),
           });
 
           form.reset();
           setAccountFeedback(form, "Logged in.");
-          await completeLogin(loginResponse.token);
+          await completeLogin();
         } catch (error) {
           setAccountFeedback(form, error.message, true);
         } finally {

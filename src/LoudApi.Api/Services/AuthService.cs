@@ -5,6 +5,7 @@ using LoudApi.Api.Data;
 using LoudApi.Api.Dtos;
 using LoudApi.Api.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -12,6 +13,8 @@ namespace LoudApi.Api.Services;
 
 public sealed class AuthService
 {
+    public const string TokenCookieName = "velo.authToken";
+
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly PasswordHasher<User> _passwordHasher = new();
@@ -24,7 +27,9 @@ public sealed class AuthService
 
     public async Task<UserResponse?> RegisterAsync(RegisterUserRequest request)
     {
-        var emailExists = await _context.Users.AnyAsync(user => user.Email == request.Email);
+        var normalizedEmail = NormalizeEmail(request.Email!);
+        var normalizedName = NormalizeName(request.Name!);
+        var emailExists = await _context.Users.AnyAsync(user => user.Email == normalizedEmail);
         if (emailExists)
         {
             return null;
@@ -32,8 +37,8 @@ public sealed class AuthService
 
         var user = new User
         {
-            Name = request.Name!,
-            Email = request.Email!,
+            Name = normalizedName,
+            Email = normalizedEmail,
             Age = request.Age,
             CreatedAt = DateTime.UtcNow,
         };
@@ -41,7 +46,14 @@ public sealed class AuthService
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password!);
 
         _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            return null;
+        }
 
         return new UserResponse
         {
@@ -56,7 +68,8 @@ public sealed class AuthService
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(user => user.Email == request.Email);
+        var normalizedEmail = NormalizeEmail(request.Email);
+        var user = await _context.Users.FirstOrDefaultAsync(user => user.Email == normalizedEmail);
         if (user is null)
         {
             return null;
@@ -72,7 +85,11 @@ public sealed class AuthService
             ?? throw new InvalidOperationException("Jwt:Key is not configured.");
         var issuer = _configuration["Jwt:Issuer"];
         var audience = _configuration["Jwt:Audience"];
-        var expirationInMinutes = int.Parse(_configuration["Jwt:ExpirationInMinutes"]!);
+        if (!int.TryParse(_configuration["Jwt:ExpirationInMinutes"], out var expirationInMinutes) || expirationInMinutes <= 0)
+        {
+            throw new InvalidOperationException("Jwt:ExpirationInMinutes must be a positive integer.");
+        }
+
         var expiresAt = DateTime.UtcNow.AddMinutes(expirationInMinutes);
 
         var claims = new List<Claim>
@@ -97,5 +114,20 @@ public sealed class AuthService
             Token = new JwtSecurityTokenHandler().WriteToken(token),
             ExpiresAt = expiresAt,
         };
+    }
+
+    private static string NormalizeEmail(string email)
+    {
+        return email.Trim().ToLowerInvariant();
+    }
+
+    private static string NormalizeName(string name)
+    {
+        return name.Trim();
+    }
+
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception)
+    {
+        return exception.GetBaseException() is SqlException { Number: 2601 or 2627 };
     }
 }
