@@ -2,6 +2,7 @@ using LoudApi.Api.Data;
 using LoudApi.Api.Dtos;
 using LoudApi.Api.Models;
 using LoudApi.Api.Responses;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoudApi.Api.Services;
@@ -9,6 +10,7 @@ namespace LoudApi.Api.Services;
 public sealed class UserService
 {
     private readonly AppDbContext _context;
+    private readonly PasswordHasher<User> _passwordHasher = new();
 
     public UserService(AppDbContext context)
     {
@@ -68,11 +70,13 @@ public sealed class UserService
     {
         var user = new User
         {
-            Name = request.Name,
-            Email = request.Email,
+            Name = NormalizeName(request.Name),
+            Email = NormalizeEmail(request.Email),
             Age = request.Age,
             CreatedAt = DateTime.UtcNow,
         };
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
@@ -88,8 +92,8 @@ public sealed class UserService
             return false;
         }
 
-        user.Name = request.Name!;
-        user.Email = request.Email!;
+        user.Name = NormalizeName(request.Name!);
+        user.Email = NormalizeEmail(request.Email!);
         user.Age = request.Age;
         user.UpdatedAt = DateTime.UtcNow;
 
@@ -112,12 +116,14 @@ public sealed class UserService
 
     public Task<bool> EmailExistsAsync(string email)
     {
-        return _context.Users.AnyAsync(user => user.Email == email);
+        var normalizedEmail = NormalizeEmail(email);
+        return _context.Users.AnyAsync(user => user.Email == normalizedEmail);
     }
 
     public Task<bool> EmailExistsForAnotherUserAsync(string email, int userId)
     {
-        return _context.Users.AnyAsync(user => user.Email == email && user.Id != userId);
+        var normalizedEmail = NormalizeEmail(email);
+        return _context.Users.AnyAsync(user => user.Email == normalizedEmail && user.Id != userId);
     }
 
     private static UserResponse ToResponse(User user)
@@ -131,5 +137,15 @@ public sealed class UserService
             CreatedAt = user.CreatedAt,
             UpdatedAt = user.UpdatedAt,
         };
+    }
+
+    private static string NormalizeEmail(string email)
+    {
+        return email.Trim().ToLowerInvariant();
+    }
+
+    private static string NormalizeName(string name)
+    {
+        return name.Trim();
     }
 }

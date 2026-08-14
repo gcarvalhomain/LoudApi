@@ -42,7 +42,8 @@ public static class UserEndpoints
                 sortDirection);
 
             return Results.Ok(users);
-        });
+        })
+        .RequireAuthorization("AdminOnly");
 
         app.MapGet("/api/users/{id:int}", async (int id, UserService userService) =>
         {
@@ -50,11 +51,12 @@ public static class UserEndpoints
             return user is null
                 ? Results.NotFound(new ErrorResponse { Message = "User not found." })
                 : Results.Ok(user);
-        });
+        })
+        .RequireAuthorization("AdminOnly");
 
         app.MapPost("/api/users", async (CreateUserRequest request, UserService userService) =>
         {
-            var validationError = ValidateUser(request.Name, request.Email, request.Age);
+            var validationError = ValidateCreateUser(request);
             if (validationError is not null)
             {
                 return Results.BadRequest(new ErrorResponse { Message = validationError });
@@ -68,7 +70,7 @@ public static class UserEndpoints
             var user = await userService.CreateAsync(request);
             return Results.Created($"/api/users/{user.Id}", user);
         })
-        .RequireAuthorization();
+        .RequireAuthorization("AdminOnly");
 
         app.MapPut("/api/users/{id:int}", async (int id, UpdateUserRequest request, UserService userService) =>
         {
@@ -92,7 +94,7 @@ public static class UserEndpoints
             var user = await userService.GetByIdAsync(id);
             return Results.Ok(user);
         })
-        .RequireAuthorization();
+        .RequireAuthorization("AdminOnly");
 
         app.MapDelete("/api/users/{id:int}", async (int id, UserService userService) =>
         {
@@ -117,5 +119,21 @@ public static class UserEndpoints
         }
 
         return age <= 0 ? "Age must be greater than zero." : null;
+    }
+
+    private static string? ValidateCreateUser(CreateUserRequest request)
+    {
+        var validationError = ValidateUser(request.Name, request.Email, request.Age);
+        if (validationError is not null)
+        {
+            return validationError;
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password))
+        {
+            return "Password is required.";
+        }
+
+        return request.Password.Length < 6 ? "Password must have at least 6 characters." : null;
     }
 }
