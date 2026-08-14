@@ -4,8 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VELO Last Tournament</title>
-  <link rel="stylesheet" href="/visual/styles/velotv-events.css?v=branded-content-blocks-1">
+  <link rel="stylesheet" href="/visual/styles/velotv-events.css?v=tournament-intro-3">
   <style>
+    .tournament-page {
+      background: var(--page);
+    }
+
     body::after {
       content: "";
       position: fixed;
@@ -15,6 +19,147 @@
       height: 2px;
       background: var(--black, #100e0c);
       pointer-events: none;
+    }
+
+    .tournament-page .tournament-intro-transition {
+      --inner-intro-progress: 0;
+      --inner-intro-opacity: 1;
+      --inner-intro-scale: 1;
+      --inner-intro-blur: 0px;
+      --inner-intro-brightness: 1;
+      --inner-intro-content-shift: 10vh;
+      --inner-intro-feather: 30vh;
+      background: var(--black);
+    }
+
+    .tournament-page .tournament-intro-transition .inner-intro-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tournament-page .tournament-intro-transition .page-hero {
+      height: 100%;
+      min-height: 100%;
+      opacity: var(--inner-intro-opacity);
+      transform: scale(var(--inner-intro-scale));
+      filter: blur(var(--inner-intro-blur)) brightness(var(--inner-intro-brightness));
+      will-change: opacity, transform, filter;
+      background:
+        linear-gradient(0deg, rgba(16, 14, 12, 0.86), rgba(16, 14, 12, 0.20) 58%, rgba(16, 14, 12, 0.58)),
+        linear-gradient(90deg, rgba(48, 34, 24, 0.58), rgba(16, 14, 12, 0.10)),
+        url("https://esportsinsider.com/wp-content/uploads/2025/08/esl-cologne-major-2026.jpg") center / cover,
+        var(--black);
+    }
+
+    .tournament-page .tournament-intro-transition .page-hero::before {
+      display: none;
+    }
+
+    .tournament-page .tournament-intro-transition .inner-intro-content {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      margin: 0 !important;
+      transform: translateY(var(--inner-intro-content-shift));
+      opacity: calc(0.35 + var(--inner-intro-progress));
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--inner-intro-feather), #000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 var(--inner-intro-feather), #000 100%);
+      box-shadow: 0 -36px 80px rgba(0, 0, 0, 0.34);
+      will-change: opacity, transform;
+    }
+
+    .tournament-recap-section {
+      width: 100vw;
+      display: block;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+      border-inline: 0;
+      border-radius: 0 !important;
+      padding: clamp(42px, 6vw, 86px) max(18px, calc((100vw - 1180px) / 2)) clamp(120px, 14vh, 160px);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(198, 150, 98, 0.14), transparent 38%),
+        linear-gradient(145deg, rgba(18, 15, 12, 0.98), rgba(44, 31, 22, 0.96)),
+        var(--black);
+    }
+
+    .tournament-recap-section .section-header {
+      justify-content: center;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .tournament-recap-section .section-header h2 {
+      max-width: 820px;
+      margin-inline: auto;
+    }
+
+    .tournament-recap-layout {
+      width: min(1180px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+      gap: 14px;
+      margin: 0 auto;
+    }
+
+    .tournament-recap-layout .photo-panel,
+    .tournament-recap-layout .story {
+      min-height: clamp(300px, 42vh, 480px);
+      border-radius: 6px;
+    }
+
+    .tournament-recap-layout .story {
+      align-content: center;
+      justify-items: start;
+      border: 1px solid rgba(255, 253, 248, 0.12);
+      padding: clamp(24px, 4vw, 46px);
+      text-align: left;
+      background:
+        linear-gradient(145deg, rgba(38, 27, 20, 0.98), rgba(16, 14, 12, 0.98)),
+        var(--black);
+    }
+
+    .tournament-recap-layout .story > * {
+      max-width: 620px;
+      margin-left: 0;
+      margin-right: 0;
+      text-align: left;
+    }
+
+    .tournament-recap-layout .photo-copy {
+      justify-items: start;
+      text-align: left;
+    }
+
+    .tournament-recap-layout .tournament-fact-grid {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+
+    .tournament-recap-section .tournament-result-card {
+      min-height: 190px;
+      border: 1px solid rgba(255, 253, 248, 0.10);
+      background:
+        linear-gradient(145deg, rgba(255, 253, 248, 0.08), rgba(255, 253, 248, 0.03)),
+        rgba(16, 14, 12, 0.82);
+      text-shadow: none;
+    }
+
+    @media (max-width: 860px) {
+      .tournament-recap-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .tournament-recap-layout .story > *,
+      .tournament-recap-layout .photo-copy {
+        text-align: center;
+        justify-items: center;
+        margin-left: auto;
+        margin-right: auto;
+      }
     }
   </style>
 </head>
@@ -46,67 +191,78 @@
 
     <div class="inner-page-intro-transition tournament-intro-transition" data-inner-intro-transition>
       <div class="inner-intro-stage">
-    <section class="page-hero tournament-hero">
-      <h1 class="split-hero-title" aria-label="IEM Cologne Major 2026">
-        <span class="split-title-part split-title-left">IEM Cologne</span>
-        <span class="split-title-part split-title-right">Major 2026</span>
-      </h1>
-    </section>
+        <section class="page-hero tournament-hero">
+          <h1 class="split-hero-title" aria-label="IEM Cologne Major 2026">
+            <span class="split-title-part split-title-left">IEM Cologne</span>
+            <span class="split-title-part split-title-right">Major 2026</span>
+          </h1>
+        </section>
       </div>
 
-    <section class="feature-panel brand-content-block inner-intro-content">
-      <article class="photo-panel tournament-full-bleed tournament-intro-card">
-        <img src="https://pro.eslgaming.com/tour/wp-content/uploads/2026/06/20260621_Adela-Sznajder_IEM-Cologne_24004.jpg" alt="IEM Cologne 2026 stage and crowd">
-        <div class="photo-copy">
-          <h1>Cologne finished the first Major cycle of 2026</h1>
+      <section class="surface brand-content-block feature-panel tournament-recap-section inner-intro-content">
+        <div class="section-header">
+          <h2>Cologne finished the first Major cycle of 2026</h2>
         </div>
-      </article>
-      <article class="story tournament-full-bleed tournament-story-card tournament-run-card">
-        <h2>FALCONS COMPLETE THE RUN</h2>
-        <p>Team Falcons beat FURIA 3-0 in the grand final, with m0NESY named tournament MVP after a title path through Vitality, Spirit and FURIA.</p>
-        <div class="stat-strip" aria-label="Tournament highlights">
-          <button class="stat-button" type="button" data-modal="teams"><strong>32</strong> teams</button>
-          <button class="stat-button" type="button" data-modal="format"><strong>June</strong> 2-21</button>
-          <button class="stat-button" type="button" data-modal="playoffs"><strong>LANXESS</strong> playoffs</button>
+
+        <div class="tournament-recap-layout">
+          <article class="photo-panel tournament-full-bleed tournament-intro-card">
+            <img src="https://pro.eslgaming.com/tour/wp-content/uploads/2026/06/20260621_Adela-Sznajder_IEM-Cologne_24004.jpg" alt="IEM Cologne 2026 stage and crowd" loading="lazy" decoding="async">
+            <div class="photo-copy">
+              <p class="eyebrow">LANXESS Arena</p>
+              <h2>Major stage, playoff pressure</h2>
+            </div>
+          </article>
+
+          <article class="story tournament-full-bleed tournament-story-card tournament-run-card">
+            <p class="eyebrow">Champion run</p>
+            <h2>FALCONS COMPLETE THE RUN</h2>
+            <p>Team Falcons beat FURIA 3-0 in the grand final, with m0NESY named tournament MVP after a title path through Vitality, Spirit and FURIA.</p>
+            <div class="stat-strip" aria-label="Tournament highlights">
+              <button class="stat-button" type="button" data-modal="teams"><strong>32</strong> teams</button>
+              <button class="stat-button" type="button" data-modal="format"><strong>June</strong> 2-21</button>
+              <button class="stat-button" type="button" data-modal="playoffs"><strong>LANXESS</strong> playoffs</button>
+            </div>
+          </article>
+
+          <article class="story tournament-full-bleed tournament-story-card tournament-mvp-card">
+            <p class="eyebrow">MVP</p>
+            <h2>m0NESY turns star value into a Major title</h2>
+            <p>The run worked because Falcons had a stable closer, clean late-round conversion and enough star power to keep pressure on every map.</p>
+          </article>
+
+          <article class="photo-panel tournament-full-bleed tournament-final-card">
+            <img src="https://pbs.twimg.com/media/HLWErRLXMAATytr.png" alt="Falcons and FURIA grand final presentation" loading="lazy" decoding="async">
+            <div class="photo-copy">
+              <p class="eyebrow">Falcons 3-0 FURIA</p>
+              <h2>EMOTIONAL FINAL</h2>
+            </div>
+          </article>
+
+          <div class="market-grid tournament-fact-grid">
+            <article class="card tournament-full-bleed tournament-result-card tournament-champion-card">
+              <span class="meta">Champion</span>
+              <h3>Falcons</h3>
+              <p>A perfect final and the defining run of the Cologne Major cycle.</p>
+            </article>
+            <article class="card tournament-full-bleed tournament-result-card tournament-result-mvp-card">
+              <span class="meta">Award</span>
+              <h3>MVP m0NESY</h3>
+              <p>Impact rounds and closing power made him the headline player.</p>
+            </article>
+            <article class="card tournament-full-bleed tournament-result-card tournament-prize-card">
+              <span class="meta">Prize pool</span>
+              <h3>$1,250,000</h3>
+              <p>The event anchored the first Major cycle of the year.</p>
+            </article>
+            <article class="card tournament-full-bleed tournament-result-card tournament-grand-final-card">
+              <span class="meta">Grand final</span>
+              <h3>Falcons 3-0 FURIA</h3>
+              <p>The final stayed decisive from the first map to the last.</p>
+            </article>
+          </div>
         </div>
-      </article>
-    </section>
+      </section>
     </div><!-- /tournament-intro-transition -->
-
-    <section class="feature-panel brand-content-block">
-      <article class="story tournament-full-bleed tournament-story-card tournament-mvp-card">
-        <h2>m0NESY turns star value into a Major title</h2>
-      </article>
-      <article class="photo-panel tournament-full-bleed tournament-final-card">
-        <div class="photo-copy">
-          <p class="eyebrow">Falcons 3-0 FURIA</p>
-          <h2>EMOTIONAL FINAL</h2>
-        </div>
-      </article>
-    </section>
-
-    <section class="surface brand-content-block">
-      <div class="section-header">
-        <div>
-          <h2>Relevant Cologne facts</h2>
-        </div>
-      </div>
-      <div class="market-grid">
-        <article class="card tournament-full-bleed tournament-result-card tournament-champion-card">
-          <span class="meta">Champion</span>
-        </article>
-        <article class="card tournament-full-bleed tournament-result-card tournament-result-mvp-card">
-          <h3>MVP m0NESY</h3>
-        </article>
-        <article class="card tournament-full-bleed tournament-result-card tournament-prize-card">
-          <span class="meta">Prize pool</span>
-          <h3>$1,250,000</h3>
-        </article>
-        <article class="card tournament-full-bleed tournament-result-card tournament-grand-final-card">
-          <h3>Falcons 3-0 FURIA</h3>
-        </article>
-      </div>
-    </section>
 
     <footer>
       <span>VELO - Last tournament</span>

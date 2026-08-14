@@ -19,7 +19,8 @@
   }
 
   function initInnerPageIntroTransitions(documentRef, windowRef) {
-    const wrappers = Array.from(documentRef.querySelectorAll("[data-inner-intro-transition]"));
+    const wrappers = Array.from(documentRef.querySelectorAll("[data-inner-intro-transition]"))
+      .filter((wrapper) => wrapper.dataset?.innerIntroMode !== "static");
     if (windowRef.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
 
     const entries = wrappers.map((wrapper) => {
