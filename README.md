@@ -1,403 +1,252 @@
-# VELO - LoudApi
+# VELO / LoudApi
 
-VELO e um projeto de estudo e portfolio que combina um frontend estatico com uma API em ASP.NET Core Minimal API. A proposta visual e uma arena editorial sobre Counter-Strike 2, enquanto o backend implementa um fluxo real de usuarios com cadastro, login, JWT, rotas protegidas e persistencia com SQL Server.
+API de autenticação e gestão de utilizadores em C#/.NET, integrada a uma interface web estática.
 
-O objetivo do projeto nao e ser uma copia de um produto pronto, mas mostrar evolucao pratica em C#/.NET: organizar camadas, validar entradas, proteger endpoints, trabalhar com banco de dados, escrever testes de integracao e conectar a API a uma interface real.
+O projeto foi criado para praticar desenvolvimento backend com ASP.NET Core Minimal APIs, autenticação JWT, autorização baseada em roles, persistência com Entity Framework Core e testes de integração.
 
-## Visao Rapida Para Entrevistadores
+> **Nota sobre o frontend:** o conceito visual e a implementação da interface tiveram apoio de ferramentas de IA. Minha contribuição concentrou-se no backend, na adaptação da API de utilizadores, na integração entre interface e API, na autenticação, na persistência e nos testes.
 
-- **Backend:** ASP.NET Core (.NET 10) com Minimal API.
-- **Frontend:** HTML, CSS e JavaScript sem framework, servido pelo proprio backend.
-- **Banco:** SQL Server com Entity Framework Core e migrations.
-- **Autenticacao:** cadastro, login, hash de senha e JWT Bearer.
-- **Autorizacao:** rotas protegidas com `RequireAuthorization()` e policy `AdminOnly`.
-- **Testes:** xUnit com `WebApplicationFactory`, EF InMemory para testes e testes estruturais do frontend em PowerShell.
-- **Tema:** experiencia visual de CS2 com login obrigatorio antes de navegar pela pagina.
+## Visão geral
 
-## Como Eu Explicaria Este Projeto
+O frontend representa uma página editorial sobre Counter-Strike 2 e funciona como interface para demonstrar fluxos reais de utilizadores:
 
-"Eu criei uma aplicacao full stack simples para praticar backend com .NET. O frontend e uma pagina estatica com tema de CS2, mas o login e real: o usuario se cadastra, a senha e salva com hash, o backend gera um JWT e o frontend usa esse token para manter a sessao. Eu separei a API em endpoints, services, DTOs, model e DbContext para deixar o codigo mais organizado. Tambem escrevi testes de integracao para garantir que cadastro, login, CORS e a rota `/api/auth/me` funcionam."
+- registo de utilizador;
+- início e encerramento de sessão;
+- identificação do utilizador autenticado;
+- autenticação com JWT armazenado em cookie HttpOnly;
+- autorização de operações administrativas;
+- persistência de dados em SQL Server;
+- tratamento de erros e validação de entradas.
 
-Essa explicacao e boa porque mostra:
+O frontend é servido como conteúdo estático pela própria aplicação ASP.NET Core. As chamadas são realizadas para endpoints relativos, como `/api/auth/login` e `/api/auth/me`.
 
-- o que o projeto faz;
-- quais tecnologias voce usou;
-- qual problema voce resolveu;
-- que voce entende o fluxo entre frontend, backend e banco;
-- que voce se preocupou com teste e seguranca basica.
+## Tecnologias
 
-## Funcionalidades
+### Backend
 
-- Login obrigatorio ao abrir a pagina.
-- Cadastro de usuario pelo modal de `Sign up`.
-- Login pelo modal de `Login`.
-- Logout com `Sign out`, limpando a sessao local e recarregando a pagina.
-- Nome do usuario logado exibido ao lado da marca `VELO`.
-- Token JWT salvo no navegador para manter a sessao local.
-- Rota `/api/auth/me` para recuperar o usuario autenticado.
-- CRUD basico de usuarios no backend.
-- Rotas de criacao, edicao e exclusao protegidas por autorizacao.
-- Swagger disponivel em ambiente de desenvolvimento.
+- C# e .NET 10;
+- ASP.NET Core Minimal APIs;
+- Entity Framework Core;
+- SQL Server;
+- JWT Bearer;
+- autorização baseada em roles;
+- Swagger e OpenAPI.
+
+### Qualidade
+
+- xUnit;
+- `WebApplicationFactory`;
+- EF Core InMemory nos testes;
+- testes de integração dos fluxos de autenticação e autorização.
 
 ## Arquitetura
 
-O projeto segue uma separacao simples de responsabilidades:
+```mermaid
+flowchart TD
+    A[Frontend estático] --> B[ASP.NET Core Minimal API]
+    B --> C[Entity Framework Core]
+    C --> D[SQL Server]
+```
+
+O backend está organizado por responsabilidades:
 
 ```text
+src/LoudApi.Api/
+  Data/          DbContext e migrations
+  Dtos/          Contratos de entrada e saída
+  Endpoints/     Rotas de autenticação e utilizadores
+  Models/        Entidades persistidas
+  Responses/     Respostas padronizadas
+  Services/      Regras de negócio e acesso a dados
+
 frontend/
   index.html
-  visual/styles/
-  visual/scripts/
-  tests/
-
-src/LoudApi.Api/
-  Program.cs
-  Endpoints/
-  Services/
-  Data/
-  Models/
-  Dtos/
-  Responses/
+  market.html
+  teams.html
+  tournament.html
+  visual/        Estilos, scripts e recursos visuais
+  tests/         Testes estruturais da interface
 
 tests/LoudApi.Api.Tests/
   ApplicationSmokeTests.cs
   UsersApiTests.cs
 ```
 
-### Fluxo Principal
+## Fluxo de autenticação
 
-```text
-Frontend
-  -> POST /api/auth/register
-  -> POST /api/auth/login
-  <- recebe JWT
-  -> GET /api/auth/me com Bearer token
-  <- recebe dados do usuario logado
+```mermaid
+sequenceDiagram
+    participant U as Utilizador
+    participant F as Interface web
+    participant A as API
+    participant D as SQL Server
+    U->>F: Registo ou login
+    F->>A: Pedido HTTP
+    A->>D: Valida ou persiste dados
+    D-->>A: Resultado
+    A-->>F: Cookie HttpOnly e resposta
+    F->>A: GET /api/auth/me
+    A-->>F: Utilizador autenticado
 ```
 
-### Camadas Do Backend
+No login, a API gera um JWT e envia o token num cookie HttpOnly. O navegador utiliza esse cookie nas chamadas seguintes sem expor o token diretamente ao JavaScript da página.
 
-- **Endpoints:** recebem requests HTTP e retornam `Results`.
-- **Services:** concentram regras de negocio, cadastro, login, hash de senha e geracao de token.
-- **Data:** contem o `AppDbContext` e migrations do Entity Framework Core.
-- **Models:** representam entidades persistidas no banco.
-- **Dtos:** definem os contratos de entrada e saida da API.
-- **Responses:** padronizam respostas como erros e paginacao.
+## Endpoints principais
 
-## Endpoints Principais
+### Autenticação
 
-### Auth
+| Método | Endpoint | Descrição | Autorização |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Regista um utilizador | Pública |
+| `POST` | `/api/auth/login` | Autentica e cria a sessão | Pública |
+| `POST` | `/api/auth/logout` | Encerra a sessão | Pública |
+| `GET` | `/api/auth/me` | Obtém o utilizador autenticado | Autenticado |
 
-```http
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/auth/me
-```
+### Utilizadores
 
-### Users
+| Método | Endpoint | Descrição | Autorização |
+| --- | --- | --- | --- |
+| `GET` | `/api/users` | Lista utilizadores com paginação, pesquisa e ordenação | Admin |
+| `GET` | `/api/users/{id}` | Obtém um utilizador pelo ID | Admin |
+| `POST` | `/api/users` | Cria um utilizador | Admin |
+| `PUT` | `/api/users/{id}` | Atualiza um utilizador | Admin |
+| `DELETE` | `/api/users/{id}` | Remove um utilizador | Admin |
 
-```http
-GET    /api/users
-GET    /api/users/{id}
-POST   /api/users
-PUT    /api/users/{id}
-DELETE /api/users/{id}
-```
+## Funcionalidades implementadas
 
-Algumas rotas exigem autenticacao via JWT. A exclusao usa a policy `AdminOnly`.
+- hash seguro de palavra-passe com `PasswordHasher`;
+- geração e validação de JWT;
+- sessão por cookie HttpOnly;
+- policy `AdminOnly` para operações administrativas;
+- CRUD de utilizadores;
+- paginação com limite máximo por página;
+- pesquisa e ordenação de utilizadores;
+- validação de entradas;
+- prevenção de e-mails duplicados;
+- respostas HTTP padronizadas;
+- resposta `503 Service Unavailable` quando a base de dados não está disponível;
+- CORS configurável;
+- Swagger disponível em ambiente de desenvolvimento.
 
 ## Requisitos
 
-- .NET 10 SDK.
-- SQL Server ou SQL Server Express.
-- PowerShell para testes estruturais do frontend.
-- Node.js apenas se quiser rodar os testes JavaScript existentes.
+- .NET 10 SDK;
+- SQL Server ou SQL Server Express;
+- Entity Framework Core CLI para aplicar migrations.
 
-## Configuracao Local
+## Configuração local
 
-O projeto usa SQL Server por padrao. A connection string fica em:
+### 1. Clonar o repositório
 
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=ApiUsersDb;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
-}
+```bash
+git clone https://github.com/gcarvalhomain/LoudApi.git
+cd LoudApi
 ```
 
-Para desenvolvimento local, configure a chave JWT fora do Git. No PowerShell:
+### 2. Restaurar as dependências
 
-```powershell
-$env:Jwt__Key="sua-chave-local-com-tamanho-suficiente-para-hmac"
+```bash
+dotnet restore LoudApi.slnx
 ```
 
-Essa chave nao deve ser commitada no `appsettings.json`.
+### 3. Configurar a chave JWT
 
-## Banco De Dados
+Não grave a chave JWT no `appsettings.json`. Para desenvolvimento local, utilize User Secrets:
 
-Com o SQL Server rodando, aplique as migrations:
+```bash
+dotnet user-secrets set "Jwt:Key" "uma-chave-local-segura-com-pelo-menos-32-caracteres" --project src/LoudApi.Api/LoudApi.Api.csproj
+```
 
-```powershell
+### 4. Configurar a base de dados
+
+Por padrão, o projeto utiliza SQL Server Express:
+
+```text
+Server=localhost\SQLEXPRESS;Database=ApiUsersDb;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False
+```
+
+Se necessário, altere `ConnectionStrings:DefaultConnection` com User Secrets ou configuração de ambiente.
+
+### 5. Aplicar as migrations
+
+Caso ainda não tenha a ferramenta do Entity Framework:
+
+```bash
+dotnet tool install --global dotnet-ef
+```
+
+Depois, atualize a base de dados:
+
+```bash
 dotnet ef database update --project src/LoudApi.Api/LoudApi.Api.csproj
 ```
 
-Se aparecer erro de SSPI ou autenticacao Windows, o problema esta na configuracao local do SQL Server/Windows Authentication, nao necessariamente no codigo da API.
+### 6. Executar a aplicação
 
-## Rodar Localmente
-
-```powershell
-dotnet restore LoudApi.slnx
-$env:Jwt__Key="sua-chave-local-com-tamanho-suficiente-para-hmac"
+```bash
 dotnet run --project src/LoudApi.Api/LoudApi.Api.csproj
 ```
 
-Depois abra:
+A interface fica disponível em:
 
 ```text
 http://localhost:5152
 ```
 
-Swagger em desenvolvimento:
+O Swagger fica disponível em desenvolvimento:
 
 ```text
 http://localhost:5152/swagger
 ```
 
-## Build E Testes
+## Build e testes
 
-```powershell
+Executar o build da solução:
+
+```bash
 dotnet build LoudApi.slnx
+```
+
+Executar os testes de integração:
+
+```bash
 dotnet test tests/LoudApi.Api.Tests/LoudApi.Api.Tests.csproj
 ```
 
-Testes estruturais do frontend:
+Os testes verificam, entre outros comportamentos:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File frontend/tests/auth-gate-structure.tests.ps1
-powershell -ExecutionPolicy Bypass -File frontend/visual/tests/home-animation.test.ps1
-```
+- disponibilidade da página inicial;
+- registo e normalização de utilizadores;
+- proteção do `PasswordHash` nas respostas;
+- rejeição de e-mails duplicados;
+- tratamento de indisponibilidade da base de dados;
+- configuração de CORS;
+- criação e utilização do cookie HttpOnly;
+- proteção das rotas administrativas;
+- validação das configurações JWT.
 
-## Decisoes Tecnicas
+## Decisões técnicas
 
-- **Minimal API:** escolhida para manter o projeto direto e facil de entender.
-- **Services separados:** evitam colocar regra de negocio diretamente nos endpoints.
-- **DTOs:** impedem expor a entidade inteira, principalmente `PasswordHash`.
-- **PasswordHasher:** evita salvar senha em texto puro.
-- **JWT:** permite proteger rotas e identificar o usuario logado.
-- **EF Core:** simplifica acesso ao SQL Server e versionamento do banco com migrations.
-- **Testes de integracao:** validam a API funcionando como uma aplicacao real.
+- **Minimal APIs:** mantêm os endpoints diretos e adequados ao tamanho do projeto.
+- **DTOs:** evitam expor entidades e dados sensíveis nas respostas.
+- **Services:** concentram autenticação, regras de negócio e acesso a dados.
+- **Cookie HttpOnly:** reduz a exposição do token ao JavaScript da página.
+- **Policy AdminOnly:** centraliza a autorização das operações administrativas.
+- **Testes de integração:** validam a API em funcionamento, não apenas métodos isolados.
 
-## Pontos Que Eu Ainda Melhoraria
+## Limitações e próximos passos
 
-- Trocar `localStorage` por cookie HTTP-only em um ambiente de producao.
-- Criar refresh token ou estrategia melhor de expiracao de sessao.
-- Melhorar validacoes com Data Annotations ou FluentValidation.
-- Separar features por modulo conforme o projeto crescer.
-- Criar uma area real de usuario logado, alem de apenas liberar a pagina.
-- Adicionar seed de usuario admin para testar a policy `AdminOnly`.
-- Configurar secrets de forma mais formal com `dotnet user-secrets`.
+Este é um projeto de estudo e portfólio. Ainda não deve ser tratado como uma aplicação pronta para produção.
 
-## Status Do Projeto
+Melhorias planeadas:
 
-Este projeto esta em desenvolvimento e foi feito para portfolio/aprendizado. Ele ja demonstra um fluxo real de autenticacao e persistencia, mas ainda nao deve ser tratado como pronto para producao sem ajustes de seguranca, deploy, secrets e observabilidade.
+- ampliar as validações de entrada;
+- implementar uma estratégia de refresh token;
+- adicionar observabilidade e logs estruturados;
+- configurar CI/CD;
+- publicar a aplicação num ambiente de demonstração;
+- criar uma gestão inicial segura para o utilizador administrador.
 
----
+## Licença
 
-# VELO - LoudApi (English Version)
-
-VELO is a study and portfolio project that combines a static frontend with an ASP.NET Core Minimal API. The visual concept is a Counter-Strike 2 editorial arena, while the backend implements a real user flow with registration, login, JWT, protected routes, and SQL Server persistence.
-
-The goal is not to present this as a finished commercial product. The goal is to show practical growth in C#/.NET: organizing layers, validating input, protecting endpoints, working with a database, writing integration tests, and connecting an API to a real interface.
-
-## Quick Overview For Interviewers
-
-- **Backend:** ASP.NET Core (.NET 10) with Minimal API.
-- **Frontend:** HTML, CSS, and JavaScript without a framework, served by the backend.
-- **Database:** SQL Server with Entity Framework Core and migrations.
-- **Authentication:** user registration, login, password hashing, and JWT Bearer.
-- **Authorization:** protected routes with `RequireAuthorization()` and an `AdminOnly` policy.
-- **Tests:** xUnit with `WebApplicationFactory`, EF InMemory for tests, and frontend structural tests in PowerShell.
-- **Theme:** CS2 visual experience with required login before navigating the page.
-
-## How I Would Explain This Project
-
-"I built a simple full stack application to practice backend development with .NET. The frontend is a static page with a CS2 theme, but the login flow is real: the user registers, the password is saved as a hash, the backend generates a JWT, and the frontend uses that token to keep the user session. I separated the API into endpoints, services, DTOs, models, and DbContext to keep the code organized. I also wrote integration tests to verify registration, login, CORS, and the `/api/auth/me` route."
-
-This explanation works well because it shows:
-
-- what the project does;
-- which technologies were used;
-- what problem was solved;
-- that I understand the flow between frontend, backend, and database;
-- that I cared about tests and basic security.
-
-## Features
-
-- Required login when opening the page.
-- User registration through the `Sign up` modal.
-- Login through the `Login` modal.
-- Logout with `Sign out`, clearing the local session and reloading the page.
-- Logged-in user's name displayed beside the `VELO` brand.
-- JWT saved in the browser to keep the local session.
-- `/api/auth/me` route to retrieve the authenticated user.
-- Basic user CRUD in the backend.
-- Create, update, and delete routes protected by authorization.
-- Swagger available in development.
-
-## Architecture
-
-The project follows a simple separation of responsibilities:
-
-```text
-frontend/
-  index.html
-  visual/styles/
-  visual/scripts/
-  tests/
-
-src/LoudApi.Api/
-  Program.cs
-  Endpoints/
-  Services/
-  Data/
-  Models/
-  Dtos/
-  Responses/
-
-tests/LoudApi.Api.Tests/
-  ApplicationSmokeTests.cs
-  UsersApiTests.cs
-```
-
-### Main Flow
-
-```text
-Frontend
-  -> POST /api/auth/register
-  -> POST /api/auth/login
-  <- receives JWT
-  -> GET /api/auth/me with Bearer token
-  <- receives logged-in user data
-```
-
-### Backend Layers
-
-- **Endpoints:** receive HTTP requests and return `Results`.
-- **Services:** contain business rules, registration, login, password hashing, and token generation.
-- **Data:** contains `AppDbContext` and Entity Framework Core migrations.
-- **Models:** represent entities persisted in the database.
-- **Dtos:** define API input and output contracts.
-- **Responses:** standardize responses such as errors and pagination.
-
-## Main Endpoints
-
-### Auth
-
-```http
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/auth/me
-```
-
-### Users
-
-```http
-GET    /api/users
-GET    /api/users/{id}
-POST   /api/users
-PUT    /api/users/{id}
-DELETE /api/users/{id}
-```
-
-Some routes require JWT authentication. User deletion uses the `AdminOnly` policy.
-
-## Requirements
-
-- .NET 10 SDK.
-- SQL Server or SQL Server Express.
-- PowerShell for frontend structural tests.
-- Node.js only if you want to run the existing JavaScript tests.
-
-## Local Configuration
-
-The project uses SQL Server by default. The connection string is:
-
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=ApiUsersDb;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
-}
-```
-
-For local development, configure the JWT key outside Git. In PowerShell:
-
-```powershell
-$env:Jwt__Key="your-local-key-with-enough-length-for-hmac"
-```
-
-This key must not be committed to `appsettings.json`.
-
-## Database
-
-With SQL Server running, apply the migrations:
-
-```powershell
-dotnet ef database update --project src/LoudApi.Api/LoudApi.Api.csproj
-```
-
-If an SSPI or Windows Authentication error appears, the issue is related to the local SQL Server/Windows Authentication setup, not necessarily to the API code.
-
-## Run Locally
-
-```powershell
-dotnet restore LoudApi.slnx
-$env:Jwt__Key="your-local-key-with-enough-length-for-hmac"
-dotnet run --project src/LoudApi.Api/LoudApi.Api.csproj
-```
-
-Then open:
-
-```text
-http://localhost:5152
-```
-
-Swagger in development:
-
-```text
-http://localhost:5152/swagger
-```
-
-## Build And Tests
-
-```powershell
-dotnet build LoudApi.slnx
-dotnet test tests/LoudApi.Api.Tests/LoudApi.Api.Tests.csproj
-```
-
-Frontend structural tests:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File frontend/tests/auth-gate-structure.tests.ps1
-powershell -ExecutionPolicy Bypass -File frontend/visual/tests/home-animation.test.ps1
-```
-
-## Technical Decisions
-
-- **Minimal API:** chosen to keep the project direct and easy to understand.
-- **Separated services:** avoid placing business rules directly inside endpoints.
-- **DTOs:** prevent exposing the full entity, especially `PasswordHash`.
-- **PasswordHasher:** avoids storing plain text passwords.
-- **JWT:** protects routes and identifies the logged-in user.
-- **EF Core:** simplifies SQL Server access and database versioning with migrations.
-- **Integration tests:** validate the API as a real running application.
-
-## What I Would Improve Next
-
-- Replace `localStorage` with HTTP-only cookies in a production environment.
-- Add refresh tokens or a better session expiration strategy.
-- Improve validation with Data Annotations or FluentValidation.
-- Organize the backend by feature modules as the project grows.
-- Create a real logged-in user area, beyond just unlocking the page.
-- Add an admin seed user to test the `AdminOnly` policy.
-- Configure secrets more formally with `dotnet user-secrets`.
-
-## Project Status
-
-This project is under development and was built for portfolio and learning purposes. It already demonstrates a real authentication and persistence flow, but it should not be treated as production-ready without security, deployment, secrets, and observability improvements.
+Distribuído sob a licença MIT. Consulte o arquivo `LICENSE` para mais informações.
